@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MiaoBTI 猫格测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+            background: linear-gradient(135deg, #FFF5E6 0%, #FFE4C4 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(255, 165, 0, 0.15);
+            overflow: hidden;
+        }
+        .screen { display: none; padding: 30px 24px; }
+        .screen.active { display: block; }
+
+        /* 首页 */
+        .home-screen { text-align: center; }
+        .cat-emoji { font-size: 80px; margin-bottom: 16px; }
+        h1 { font-size: 28px; color: #E67E22; margin-bottom: 8px; }
+        .subtitle { color: #999; font-size: 14px; margin-bottom: 30px; }
+        .gender-select { margin-bottom: 24px; }
+        .gender-select label { display: block; margin-bottom: 12px; color: #666; font-size: 15px; }
+        .gender-btns { display: flex; gap: 12px; justify-content: center; }
+        .gender-btn {
+            padding: 12px 32px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            background: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .gender-btn.selected {
+            border-color: #E67E22;
+            background: #FFF5E6;
+            color: #E67E22;
+        }
+        .start-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #E67E22, #D35400);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .start-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* 答题页 */
+        .quiz-screen { position: relative; }
+        .progress-bar {
+            height: 6px;
+            background: #f0f0f0;
+            border-radius: 3px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #E67E22, #F39C12);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+        .progress-text { color: #999; font-size: 12px; margin-bottom: 8px; text-align: right; }
+        .question-num { color: #E67E22; font-size: 13px; margin-bottom: 8px; }
+        .question-text { font-size: 18px; color: #333; line-height: 1.6; margin-bottom: 24px; font-weight: 500; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .skip-btn {
+            margin-top: 12px;
+            padding: 12px;
+            background: transparent;
+            border: 1px dashed #ccc;
+            border-radius: 12px;
+            color: #999;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .skip-btn:hover:not(:disabled) { border-color: #E67E22; color: #E67E22; background: #FFF9F0; }
+        .skip-btn:disabled { opacity: 0.4; cursor: not-allowed; border-style: dotted; }
+        .skip-btn:disabled::after { content: '（本维度题库已用完）'; margin-left: 6px; font-size: 11px; }
+        .option {
+            padding: 16px;
+            border: 2px solid #f0f0f0;
+            border-radius: 14px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            font-size: 15px;
+            color: #555;
+        }
+        .option:hover { border-color: #E67E22; background: #FFF9F0; }
+        .option.selected { border-color: #E67E22; background: #FFF5E6; }
+        .option.skip {
+            border-style: dashed;
+            color: #999;
+            font-size: 14px;
+            padding: 12px 16px;
+        }
+        .option.skip:hover { border-color: #bbb; background: #f9f9f9; }
+
+        /* 结果页 */
+        .result-screen { text-align: center; }
+        .result-emoji { font-size: 72px; margin-bottom: 12px; }
+        .result-img { width: 200px; height: 200px; border-radius: 16px; margin: 0 auto 12px; display: block; object-fit: cover; box-shadow: 0 4px 16px rgba(230, 126, 34, 0.2); }
+        .result-type { font-size: 14px; color: #E67E22; margin-bottom: 4px; }
+        .result-name { font-size: 26px; color: #333; margin-bottom: 8px; font-weight: bold; }
+        .result-keywords { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+        .keyword {
+            padding: 6px 14px;
+            background: #FFF5E6;
+            color: #E67E22;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+        .result-quote {
+            font-style: italic;
+            color: #666;
+            font-size: 15px;
+            margin-bottom: 20px;
+            padding: 0 10px;
+        }
+        .result-desc { text-align: left; color: #555; font-size: 14px; line-height: 1.8; margin-bottom: 24px; padding: 16px; background: #FAFAFA; border-radius: 12px; }
+        .qr-section {
+            margin-top: 20px;
+            padding: 16px;
+            background: #FFF9F0;
+            border-radius: 12px;
+            border: 1px dashed #E67E22;
+        }
+        .qr-section img {
+            width: 140px;
+            height: 140px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            object-fit: cover;
+        }
+        .qr-section .qr-text {
+            color: #E67E22;
+            font-size: 14px;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+        .result-cat-img {
+            width: 100%;
+            max-width: 280px;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 16px;
+            margin: 0 auto 16px;
+            display: block;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        .share-btns { display: flex; gap: 10px; }
+        .share-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .share-btn.primary { background: #E67E22; color: white; }
+        .share-btn.secondary { background: #f0f0f0; color: #666; }
+        .restart-btn {
+            width: 100%;
+            padding: 14px;
+            background: white;
+            border: 2px solid #E67E22;
+            color: #E67E22;
+            border-radius: 12px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        /* 动画 */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .screen.active { animation: fadeIn 0.3s ease; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 首页 -->
+        <div class="screen home-screen active" id="homeScreen">
+            <div class="cat-emoji">🐱</div>
+            <h1>MiaoBTI 猫格测试</h1>
+            <p class="subtitle">测测你家主子是哪种猫格？</p>
+            <p class="subtitle" style="font-size: 12px; color: #bbb; margin-top: -20px; margin-bottom: 24px;">
+                没养过猫？想象你未来的主子，或遇到没把握的题直接跳过~
+            </p>
+            <div class="gender-select">
+                <label>你家主子是？</label>
+                <div class="gender-btns">
+                    <button class="gender-btn" data-gender="male" onclick="selectGender('male')">♂ 公猫</button>
+                    <button class="gender-btn" data-gender="female" onclick="selectGender('female')">♀ 母猫</button>
+                </div>
+            </div>
+            <button class="start-btn" id="startBtn" onclick="startQuiz()" disabled>开始测试</button>
+        </div>
+
+        <!-- 答题页 -->
+        <div class="screen quiz-screen" id="quizScreen">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <div class="progress-text" id="progressText">已答 0 / 16 题</div>
+            <div class="question-num" id="questionNum">第 1 题</div>
+            <div class="question-text" id="questionText"></div>
+            <div class="options" id="options"></div>
+        </div>
+
+        <!-- 结果页 -->
+        <div class="screen result-screen" id="resultScreen">
+            <img class="result-img" id="resultImg" src="" alt="猫格插画" />
+            <div class="result-emoji" id="resultEmoji" style="display:none;">🐱</div>
+            <div class="result-type" id="resultType">ENTJ</div>
+            <div class="result-name" id="resultName"></div>
+            <img class="result-cat-img" id="resultCatImg" src="" alt="猫咪形象" style="display:none !important;" />
+            <div class="result-keywords" id="resultKeywords"></div>
+            <div class="result-quote" id="resultQuote"></div>
+            <div class="result-desc" id="resultDesc"></div>
+            <div class="share-btns">
+                <button class="share-btn primary" onclick="shareResult()">📤 分享结果</button>
+                <button class="share-btn secondary" onclick="copyText()">📋 复制文案</button>
+            </div>
+            <button class="restart-btn" onclick="restart()">🔄 再测一次</button>
+            <div id="statsPanel" style="margin-top:16px; padding:12px; background:#f9f9f9; border-radius:10px; font-size:13px; color:#666; display:none;"></div>
+            <div class="qr-section">
+                <img src="assets/qr/wechat-jiang-laoshi.jpg" alt="江老师微信" />
+                <div class="qr-text">
+                    1. 智能体培训<br>
+                    2. AI 工作流搭建
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 题库（每维度5题，共20题，支持跳过补题） ==========
+        const QUESTIONS = {
+            EI: [
+                { text: '门铃响了，快递小哥上门，你家猫会？', options: ['瞬间消失，仿佛从未存在过', '躲在三米外暗中观察', '抬头看一眼，继续舔毛', '凑过来闻闻快递箱', '主动迎上去蹭腿求摸，比你还热情'] },
+                { text: '家里来了客人的狗，你家猫会？', options: ['炸毛弓背，发出"哈——"的警告', '跳上高处，俯视这个愚蠢的生物', '假装没看见，但尾巴尖在抖动', '慢慢靠近，用爪子试探性拍一下', '主动上前闻屁股，社交悍匪'] },
+                { text: '周末家里来了5个朋友吃火锅，你家猫会？', options: ['提前两小时躲进衣柜，预判了你的预判', '在卧室门缝偷看，像个小间谍', '出来巡视一圈，确认没有罐头就回去', '在人群中穿梭，谁摸都给面子', '直接跳上餐桌视察食材，成为第6个客人'] },
+                { text: '你出差三天终于回家，你家猫会？', options: ['从猫爬架上瞥你一眼："哦，还活着啊"', '慢悠悠走过来，尾巴竖成问号', '正常迎接，蹭一蹭你的腿', '疯狂蹭、疯狂叫、走哪跟哪，像块年糕', '先骂你三分钟（骂骂咧咧），然后寸步不离'] },
+                { text: '带猫去宠物医院，在候诊区有其他猫狗，你家猫会？', options: ['全程缩在猫包最深处，拒绝面对现实', '探头探脑，但随时准备缩回去', '安静观察，不主动但也不慌张', '对隔壁的狗发出"哈"声，主动宣示主权', '试图跳出猫包去社交，被医生称为"社牛"'] }
+            ],
+            NS: [
+                { text: '你花200块买了个智能逗猫球，你家猫会？', options: ['看都不看，继续玩它的破纸箱', '闻一下，然后一脸"就这？"', '玩两下，然后失去兴趣，200块打水漂', '认真研究，发现可以从沙发底下掏出来', '立刻兴奋，开发出你没想到的玩法，值回票价'] },
+                { text: '窗外突然飞过一只鸟，你家猫会？', options: ['没反应，继续睡它的美容觉', '抬眼看看，继续睡', '盯着看几秒，尾巴尖抖动', '冲到窗边，发出"咔咔咔"的电报声', '不仅咔咔叫，还在窗边守半小时，像尊望夫石'] },
+                { text: '你换了新猫砂（豆腐砂→膨润土），你家猫会？', options: ['拒绝使用，在你的枕头上乱拉抗议', '犹豫很久，进去一只脚又退出来', '正常使用，猫砂就是猫砂', '好奇地扒拉扒拉，玩得不亦乐乎', '进去打滚、扒拉、甚至在里面挖宝'] },
+                { text: '你把沙发换了个位置，你家猫会？', options: ['焦虑、乱尿、仿佛天塌了', '明显不安，需要适应三天', '无所谓，反正它睡床不睡沙发', '到处巡逻，在新的沙发角落标记气味', '立刻把新沙发当成游乐场，旧爱不如新欢'] },
+                { text: '你在地上放了一个空纸箱，你家猫会？', options: ['无视，纸箱哪有猫爬架香', '路过时瞥一眼，不感兴趣', '偶尔进去躺一下，看心情', '立刻钻进去，宣布这是它的新领地', '不仅钻进去，还要啃、抓、睡，开发出纸箱的108种玩法'] }
+            ],
+            FT: [
+                { text: '你假装哭给它看（戏精上身），你家猫会？', options: ['完全无视，甚至趁机偷吃你旁边的零食', '看你一眼："这人类又在发什么疯"', '过来蹭你（可能只是想要摸，与哭无关）', '安静趴在你身边，当个小暖炉', '用头拱你、舔你眼泪，明显在安慰："别哭了，有我呢"'] },
+                { text: '你假装打它的毛绒玩具（它的"孩子"），你家猫会？', options: ['趁机一起打，落井下石', '冷眼旁观，事不关己', '无所谓，反正不是真的', '有点困惑，过来看看你在干嘛', '明显不安，试图阻止你或把"孩子"叼走保护'] },
+                { text: '晚饭时间到了但你沉迷刷手机忘了，你家猫会？', options: ['自己跳上灶台找吃的，自力更生', '在食盆旁静坐抗议，眼神如刀', '冲你叫几声："喂，到点了"', '边叫边带你走向食盆，像导盲猫', '疯狂蹭你、踩奶、撒娇，用情感绑架："你不爱我了吗"'] },
+                { text: '你因为打翻水杯骂了它一句，你家猫会？', options: ['记仇，接下来三天用屁股对着你', '躲你半天，但晚饭时就忘了', '无所谓，反正它也不懂你骂什么', '有点委屈，主动过来讨好求和', '立刻撒娇求原谅，仿佛什么都没发生，脸皮贼厚'] },
+                { text: '你生病躺在床上一天没起来，你家猫会？', options: ['照常吃喝拉撒，仿佛你不存在', '偶尔路过看一眼，继续自己的事', '比平时更频繁地进房间看你', '趴在你床边或身上，安静陪伴', '明显焦虑，不吃不喝守着你，比你还难受'] }
+            ],
+            PJ: [
+                { text: '你家猫的一天作息大概是？', options: ['完全随机，薛定谔的作息，你猜不到', '大致有节奏，但经常变化，看心情', '基本规律，偶尔波动，弹性工作制', '很规律，到点就睡/吃/玩，像定了闹钟', '极其规律，误差不超过10分钟，比你还准时'] },
+                { text: '逗猫棒玩到一半你累了想收起来，你家猫会？', options: ['无所谓，反正它自己也能玩', '玩累了自然停，尊重你的体力', '看你收起来就放弃，虽然眼神有点怨念', '试图阻止你收起来，还想玩，再玩五分钟', '有自己的"结束仪式"（如把玩具叼回固定位置），仪式感拉满'] },
+                { text: '食盆里的粮吃到只剩碗底一点点，你家猫会？', options: ['绝对不吃，必须加新的，宁饿不折', '勉强吃完，但一脸嫌弃', '正常吃完，不挑食的好孩子', '一定要吃到见底，甚至舔盆，光盘行动', '不仅舔盆，还要冲你叫，确认你真的没藏粮'] },
+                { text: '你家猫对"老位置"（睡觉/吃饭/拉屎）的态度？', options: ['没有固定位置，哪里舒服哪里躺，流浪风', '有几个偏好位置，经常换，新鲜感至上', '有固定位置，但也能接受变化，佛系', '有固定位置，换了会不适应，念旧', '极其执着，位置被占了会生气，领地意识MAX'] },
+                { text: '你每天几点喂粮？你家猫会？', options: ['完全看心情喂，猫也习惯了', '大致时间段，前后差半小时', '基本固定，偶尔晚个十几分钟', '非常准时，到点它就蹲守等饭', '它会提前10分钟来提醒你，比闹钟还准'] }
+            ]
+        };
+
+        // ========== 16型猫格数据（雌雄分别） ==========
+        const TYPES = {
+            'ENTJ': {
+                male: { name: '霸道总裁哥', emoji: '😼', keywords: ['朕的江山', '通知', '霸道'], quote: '这不是商量，这是通知。', desc: '电脑键盘是什么？那是朕的御座。你的枕头？那是朕的寝宫！我不要你觉得，我要我觉得。这不是商量，这是通知！这是朕的江山，连你也是朕的！' },
+                female: { name: '女王大姐大', emoji: '😾', keywords: ['规则', '恩赐', '服从'], quote: '听朕的，小鱼干少不了~', desc: '女王陛下的世界只有两条规则：① 本王说的都对；② 若错了，参照第①条！偶尔蹭你？那是对两脚兽的恩赐，别误会。你不需要理解，只需要服从！' }
+            },
+            'INTJ': {
+                male: { name: '孤高军师喵', emoji: '🧐', keywords: ['棋盘', '军事演习', '深不可测'], quote: '而你只是我为我铲屎的棋子。', desc: '永远别想猜透我在想什么。我坐在高处看着你，像军师盯着棋盘——而你只是我为我铲屎的棋子。凌晨3点跑酷不是偶然，那是本喵的军事演习！' },
+                female: { name: '高冷御姐喵', emoji: '🥱', keywords: ['洞察', '函数关系', '懒得揭穿'], quote: '算了，跟你说不明白~', desc: '两脚兽，就这点能耐？你藏零食的地方我第一天就发现了，只是懒得揭穿你。最好别打扰我思考猫爬架的高度与日照时长的函数关系…算了，跟你说不明白~' }
+            },
+            'ENTP': {
+                male: { name: '抬杠调皮仔', emoji: '😈', keywords: ['永动机', '试验品', '自由落体'], quote: '本王给你演示有趣的自由落体实验！', desc: '我的脑袋里有个永动机——专门用来想"如果把这个东西推下去会怎么样"。你家里的物品？不不不，那可是我搞发明的试验品！乱点怎么了？来，本王给你演示有趣的自由落体实验！' },
+                female: { name: '鬼马机灵妹', emoji: '😉', keywords: ['开锁', '测试', '惊喜'], quote: '本喵妹来给你制造点小"惊喜"~', desc: '锁好的柜门？我开过。藏好的零食？我早就找到了。上锁的手机？算了这个我还真不行~ 我可不是拆家捣乱啦，只是在测试所有的可能性，刻板规矩多无聊嘛，本喵妹来给你制造点小"惊喜"~' }
+            },
+            'INTP': {
+                male: { name: '嗜睡思考仔', emoji: '😴', keywords: ['16小时', '拓扑学', '做梦'], quote: '我到底是醒着，还是在做梦梦到我在发呆？', desc: '我一天有16个小时在发呆——不是困，是在思考。内容包括：为什么逗猫棒上不绑上真的小鸟？为什么人类的闹钟每天早上都会响？以及最重要的——"我到底是醒着，还是在做梦梦到我在发呆？"' },
+                female: { name: '发呆学霸妹', emoji: '🤔', keywords: ['毛线球', '母星', '研究对象'], quote: '嘟嘟嘟…人类数据上传到母星中…', desc: '别打扰我拆解毛线球啦！你不觉得它缠绕起来的拓扑学结构很有趣吗？我才懒得争抢零食，有趣的问题可比罐头珍贵。还有你，你也是我的研究对象（嘟嘟嘟…人类数据上传到母星中……）' }
+            },
+            'ENFP': {
+                male: { name: '调皮二哈喵', emoji: '😆', keywords: ['趣事', '脑洞', '熵增'], quote: '我给你讲讲什么是"熵增定律"！', desc: '全世界最新鲜的趣事，我都想拉你一起体验！我手欠打翻的可不是你的杯子，是我巨大脑洞里的奇思喵想！猫窝乱糟糟？哎呀别生气嘛~我给你讲讲什么是"熵增定律"好不好？' },
+                female: { name: '元气少女喵', emoji: '🥰', keywords: ['自由', '小太阳', '蹦跶'], quote: '本小姐可是喵见喵爱、花见花开的温暖小太阳呢喵~', desc: '一成不变实在太无聊啦喵~！休想用成喵世界的条条框框困住我，自由蹦跶才是喵生本色啊！本小姐可是喵见喵爱、花见花开的温暖小太阳呢喵~' }
+            },
+            'INFP': {
+                male: { name: '独处文艺喵', emoji: '🦋', keywords: ['星辰', '蝴蝶效应', '温柔'], quote: '但谁敢小瞧我，我就让你知道什么是"蝴蝶效应"！', desc: '窗外淅沥沥的雨能让我静静发呆半天，昨天那只小鸟会不会再来呢？我的眼里装得下漫天星辰与对万物的温柔包容。他们都叫我"小蝴蝶"，但谁敢小瞧我，我就让你知道什么是"蝴蝶效应"！' },
+                female: { name: '诗意黛玉喵', emoji: '🥰', keywords: ['童话', '浪漫', '温柔'], quote: '我的小小角落里，只装下静静陪伴你的温柔。', desc: '晚风、落叶、月光都能让我在窗台前发呆半天，本喵的世界里全是软绵绵的童话。我的小小角落里，只装下静静陪伴你的温柔，还有我偷偷珍藏的浪漫宝藏~' }
+            },
+            'ENFJ': {
+                male: { name: '团队领袖哥', emoji: '😏', keywords: ['搞不定', 'C位', '冷场'], quote: '有本喵在就不会有冷场~', desc: '哎呀呀，哪家小猫咪又打架啦？不要打架，跟着哥，哥带你们一起去找好吃的！来客人啦？让我来蹭蹭迎接，天底下就没有本喵搞不定的场面，有本喵在就不会有冷场~' },
+                female: { name: '人气女王喵', emoji: '😘', keywords: ['人缘', '贴贴', '分享'], quote: '我的小鱼干也分享给你~', desc: '我人缘好到连路过的狗狗都想跟我做朋友啦~你今天看起来怎么有点迷茫失落啦？来~喵姐姐给你蹭蹭贴贴，陪你喵一喵今天的故事好不好？我的小鱼干也分享给你~' }
+            },
+            'INFJ': {
+                male: { name: '神秘先知喵', emoji: '🔮', keywords: ['预判', '跑酷', '贴贴'], quote: '别想猜透本喵的心思~', desc: '你刚拿起钥匙我就站在门口，你刚打开冰箱我就在你脚下，你刚要关灯睡觉我就开始跑酷——别想猜透本喵的心思~我躲在角落里独自发呆时可别来打扰，不过要是你需要贴贴安慰的话，就破例一次吧。' },
+                female: { name: '灵韵仙女喵', emoji: '🤗', keywords: ['嗅情绪', '呼噜噜', '破例'], quote: '今天破例允许你摸喵头五分钟~', desc: '虽说躲在窗前发呆思考是我的日常，但你的小情绪还没说出口，本喵隔空一嗅就嗅出来啦（安静地走过来，趴你身上用呼噜噜声告诉你：）"我知道你有点难过，今天破例允许你摸喵头五分钟"。' }
+            },
+            'ESTP': {
+                male: { name: '社会你喵哥', emoji: '😎', keywords: ['丧彪', '罩着', '罐罐'], quote: '罐罐留下，哥替你把他揍得哭着回家！', desc: '本大爷人送外号"丧彪"，你没听说过吗？沙发是什么？那是老子的猫抓板！整条gai的喵小弟都是老子在罩着！什么？你家猫丢了？行，罐罐留下，哥替你把他揍得哭着回家！' },
+                female: { name: '暴走小辣妹', emoji: '😝', keywords: ['冒险', '硬茬', '闷声干大事'], quote: '安静了十分钟？不不，那是我在闷声干大事儿！', desc: '依我看，大胆尝试新鲜冒险才叫喵生！你喵姐我天不怕地不怕，就怕遇不到硬茬。精力充沛、上蹿下跳那都是基本操作啦~安静了十分钟？不不，那是我在闷声干大事儿！学着点，小老弟~' }
+            },
+            'ISTP': {
+                male: { name: '冷酷独狼哥', emoji: '😑', keywords: ['一击必杀', '合租', '猎物'], quote: '在小本本上新增一项猎物：你的脚。', desc: '（一脸不爽）看我干嘛？别打扰我思考一击必杀的捕猎组合技！我可没心思陪你玩。搞清楚，不是你在养我，你只是跟职业猎手合租了而已。（在小本本上新增一项猎物：你的脚）' },
+                female: { name: '飒爽独行姐', emoji: '😤', keywords: ['猛兽', '特立独行', '精光'], quote: '猎物出现！捕猎开始（猎物：常指小虫子，玩具老鼠，或你的脚）', desc: '（一脸不屑）哼，小动物才需要成群结队，猛兽都特立独行。你喵姐我从来不需要什么撒娇黏人，这种事儿就别来烦你喵姐了。（眼中精光一闪）猎物出现！捕猎开始（猎物：常指小虫子，玩具老鼠，或你的脚）' }
+            },
+            'ESFP': {
+                male: { name: '好动社牛哥', emoji: '📸', keywords: ['C位', '翻跟斗', '闪亮登场'], quote: '天空一声巨响，喵哥闪亮登场！', desc: '家里来客人了？总得有喵站在正中间的C位吧？！来！哥让你知道ta家的喵是真的会翻跟斗！追个尾巴、躺着打滚——哥不是猫，哥是猫形态的自媒体博主，天空一声巨响，喵哥闪亮登场！' },
+                female: { name: '舞台天后喵', emoji: '✨', keywords: ['舞台', '派对', '罐罐'], quote: '罐罐交出来，派对继续！', desc: '本小姐天生就属于舞台（自信舔爪爪）你拍视频我抢镜，你在做饭我跳舞，你照镜子我在旁边摆pose！家里来客人我更要站在舞台中央！凌晨3点跑酷？不不不，那是我们热闹的喵派对呀！罐罐交出来，派对继续！' }
+            },
+            'ISFP': {
+                male: { name: '慵懒文艺弟', emoji: '🎨', keywords: ['晒太阳', '落叶', '行为艺术'], quote: '你不懂，这叫行为艺术。', desc: '我的一天大概是：晒太阳→换个地方继续晒太阳→在阳光下伸个懒腰→走到另一片阳光下继续睡。偶尔对一片落叶产生了浓厚的兴趣，研究五分钟，然后——继续睡~不是懒，是我活在艺术里，你不懂，这叫行为艺术。' },
+                female: { name: '文艺小萝莉', emoji: '🎨', keywords: ['光斑', '踩奶', '仪式感'], quote: '本小姐可是喵界的小艺术家，每个日常都要过得有仪式感。', desc: '生活中的一切美好都在我的眼睛里：午后窗边的光斑、阳台上吹来的风、你新买的毛衣（当然了，要先踩奶评估质量），都记录着今天的小美好。本小姐可是喵界的小艺术家，每个日常都要过得有仪式感。' }
+            },
+            'ESFJ': {
+                male: { name: '暖心管家喵', emoji: '😊', keywords: ['迎接', '键盘', '提醒'], quote: '你的毛绒绒管家，24小时在线。', desc: '你回家时我总会在门口迎接，你难过时我就蹭蹭你的手，你工作时我就坐在你的键盘上——我不是在捣乱，是在提醒我的小主人该休息啦。你的毛绒绒管家，24小时在线。' },
+                female: { name: '贤妻良母喵', emoji: '🥰', keywords: ['聊天搭子', '踩奶', '治愈'], quote: '直到你被治愈为止~', desc: '整条街的小猫小狗都是我的聊天搭子呢，遇到谁我都能喵两句~咦？你今天怎么好像有点不开心呀？来，让本喵来给你先踩奶十分钟，再贴着你的脸打呼噜，直到你被治愈为止~' }
+            },
+            'ISFJ': {
+                male: { name: '温柔小保镖', emoji: '🛡', keywords: ['守护', '不太会', '一直在'], quote: '只要你需要，我一直在你身边。', desc: '你…你忽然看着我干嘛？你睡觉时我守在床边，你工作时我卧在你身边，你上厕所时我在门口守着——这不是有点担心小主人你嘛，我不太会哄人，但只要你需要，我一直在你身边。' },
+                female: { name: '贴心小护士', emoji: '💖', keywords: ['安静', '陪着你', '温暖'], quote: '我就在这里安安静静陪着你。', desc: '我…我不太会像ENFJ喵姐姐那样喵喵叫蹭蹭哄人啦…但你的难过、失落、委屈，我能感觉到，也都记在心里~ 我就在这里安安静静陪着你（蜷缩在你身边分你一点点温暖）' }
+            },
+            'ESTJ': {
+                male: { name: '纪律委员哥', emoji: '😤', keywords: ['规矩', '最高处', '铲屎'], quote: '该铲屎了！', desc: '说好了啊，沙发、窗台、还有房间的最高处归我管，新来的小猫咪、人类幼崽必须遵守这里的规矩，做事要有分寸，别学ENFP、ENTP那俩货，一天天嬉皮笑脸的没个正形。还有你，该铲屎了！' },
+                female: { name: '教导主任姐', emoji: '📏', keywords: ['小本本', '差不多', '嬉皮笑脸'], quote: '什么叫"差不多得了"？！', desc: '什么叫"差不多得了"？！我看看哪只小猫咪拉完臭臭不好好埋的！打翻水杯的、抓坏沙发的，全部记小本本上！乖乖听话才有饭吃，铲屎的你也是，还嬉皮笑脸说的就是你！' }
+            },
+            'ISTJ': {
+                male: { name: '沉稳管家叔', emoji: '🍵', keywords: ['淡定', '治得服贴', '经典口味'], quote: '别忘了还是要昨天的经典口味猫粮。', desc: '哎呀~年轻喵要淡定，别吵吵嚷嚷、咋咋呼呼的~家里有我在呢，稳~ 小老鼠小蟑螂什么的我给你治得服服贴贴，小咪和你的娃我也看好了，安心"捕猎"去吧！别忘了还是要昨天的经典口味猫粮。' },
+                female: { name: '大家闺秀喵', emoji: '😊', keywords: ['端庄', '熬夜', '准时'], quote: '明天也是准时准点喵你起床~', desc: '（端庄稳重，举止优雅）本小姐可不会随便跳上餐桌、半夜跑酷啦~ 当然也不会把桌上的东西推到地上啦。放心，有我在呢，快乖乖睡觉，可不许熬夜摸鱼哦~！明天也是准时准点喵你起床~' }
+            }
+        };
+
+        // ========== 状态 ==========
+        let gender = null;
+        let currentQ = 0;          // 当前显示第几题（1-16）
+        let answeredCount = 0;     // 已有效答题数
+        let scores = { EI: 0, NS: 0, FT: 0, PJ: 0 };
+        let quizQueue = [];        // 当前答题队列（16题）
+        let pool = {};             // 各维度剩余题库
+
+        // ========== 函数 ==========
+        function selectGender(g) {
+            gender = g;
+            document.querySelectorAll('.gender-btn').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.gender === g);
+            });
+            document.getElementById('startBtn').disabled = false;
+        }
+
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startQuiz() {
+            if (!gender) return;
+
+            // 初始化题库池（每维度5题打乱）
+            pool = {
+                EI: shuffle([...QUESTIONS.EI]),
+                NS: shuffle([...QUESTIONS.NS]),
+                FT: shuffle([...QUESTIONS.FT]),
+                PJ: shuffle([...QUESTIONS.PJ])
+            };
+
+            // 生成初始队列：每维度抽1题，共4题，然后循环补到16题
+            const dims = ['EI', 'NS', 'FT', 'PJ'];
+            quizQueue = [];
+            for (let i = 0; i < 4; i++) {
+                for (const dim of dims) {
+                    if (quizQueue.length < 16) {
+                        quizQueue.push({ dim: dim, q: pool[dim].shift() });
+                    }
+                }
+            }
+
+            currentQ = 0;
+            answeredCount = 0;
+            scores = { EI: 0, NS: 0, FT: 0, PJ: 0 };
+            showScreen('quizScreen');
+            renderQuestion();
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function renderQuestion() {
+            const item = quizQueue[currentQ];
+            const q = item.q;
+
+            document.getElementById('questionNum').textContent = `第 ${currentQ + 1} 题`;
+            document.getElementById('progressText').textContent = `已答 ${answeredCount} / 16 题`;
+            document.getElementById('progressFill').style.width = `${(answeredCount / 16) * 100}%`;
+            document.getElementById('questionText').textContent = q.text;
+
+            const optsDiv = document.getElementById('options');
+            optsDiv.innerHTML = '';
+
+            // 5个选项
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option';
+                btn.textContent = opt;
+                btn.onclick = () => answer(idx, false);
+                optsDiv.appendChild(btn);
+            });
+
+            // 跳过按钮（按"严格补题"规则：同维度题库空了才禁用）
+            const skipBtn = document.createElement('button');
+            skipBtn.id = 'skipBtn';
+            skipBtn.className = 'skip-btn';
+            skipBtn.textContent = '🤔 把握不准，跳过这题';
+            skipBtn.onclick = () => answer(-1, true);
+            // 判断同维度题库是否还有余量
+            const sameDimPoolLeft = pool[item.dim].length;
+            if (sameDimPoolLeft === 0) {
+                skipBtn.disabled = true;
+                skipBtn.textContent = '🤔 把握不准（本维度题目已用完，请作答）';
+            }
+            optsDiv.appendChild(skipBtn);
+        }
+
+        function answer(idx, isSkip) {
+            const item = quizQueue[currentQ];
+
+            if (!isSkip) {
+                // 正常答题，计分
+                const val = idx - 2; // -2, -1, 0, 1, 2
+                scores[item.dim] += val;
+                answeredCount++;
+            } else {
+                // 跳过：严格补题——只有同维度题库有余量时才允许
+                if (pool[item.dim].length === 0) {
+                    // 防御性兜底：正常情况 UI 已禁用按钮，这里再拦一次
+                    alert('本维度题目已用完，请作答这题~');
+                    return;
+                }
+                quizQueue.push({ dim: item.dim, q: pool[item.dim].shift() });
+            }
+
+            currentQ++;
+
+            if (answeredCount >= 16) {
+                showResult();
+            } else if (currentQ < quizQueue.length) {
+                renderQuestion();
+            } else {
+                // 队列用完了但还没答够16题（理论上不会发生，兜底）
+                showResult();
+            }
+        }
+
+        function showResult() {
+            const type =
+                (scores.EI >= 0 ? 'E' : 'I') +
+                (scores.NS >= 0 ? 'N' : 'S') +
+                (scores.FT >= 0 ? 'F' : 'T') +
+                (scores.PJ >= 0 ? 'P' : 'J');
+
+            const data = TYPES[type][gender];
+            document.getElementById('resultType').textContent = type;
+            document.getElementById('resultName').textContent = data.name;
+            // 32 张 MBTI×性别猫图（AI Q版萌系，统一 jpg 格式）
+            const catImgMap = {
+                'ENTJ_male': 'images/ENTJ_male.jpg',  'ENTJ_female': 'images/ENTJ_female.jpg',
+                'INTJ_male': 'images/INTJ_male.jpg',  'INTJ_female': 'images/INTJ_female.jpg',
+                'ENFP_male': 'images/ENFP_male.jpg',  'ENFP_female': 'images/ENFP_female.jpg',
+                'INFP_male': 'images/INFP_male.jpg',  'INFP_female': 'images/INFP_female.jpg',
+                'ESTP_male': 'images/ESTP_male.jpg',  'ESTP_female': 'images/ESTP_female.jpg',
+                'ISTP_male': 'images/ISTP_male.jpg',  'ISTP_female': 'images/ISTP_female.jpg',
+                'ESFJ_male': 'images/ESFJ_male.jpg',  'ESFJ_female': 'images/ESFJ_female.jpg',
+                'ISFJ_male': 'images/ISFJ_male.jpg',  'ISFJ_female': 'images/ISFJ_female.jpg',
+                'ENTP_male': 'images/ENTP_male.jpg',  'ENTP_female': 'images/ENTP_female.jpg',
+                'INTP_male': 'images/INTP_male.jpg',  'INTP_female': 'images/INTP_female.jpg',
+                'ENFJ_male': 'images/ENFJ_male.jpg',  'ENFJ_female': 'images/ENFJ_female.jpg',
+                'INFJ_male': 'images/INFJ_male.jpg',  'INFJ_female': 'images/INFJ_female.jpg',
+                'ESTJ_male': 'images/ESTJ_male.jpg',  'ESTJ_female': 'images/ESTJ_female.jpg',
+                'ISTJ_male': 'images/ISTJ_male.jpg',  'ISTJ_female': 'images/ISTJ_female.jpg',
+                'ESFP_male': 'images/ESFP_male.jpg',  'ESFP_female': 'images/ESFP_female.jpg',
+                'ISFP_male': 'images/ISFP_male.jpg',  'ISFP_female': 'images/ISFP_female.jpg',
+            };
+            const imgEl = document.getElementById('resultImg');
+            const key = `${type}_${gender}`;
+            const imgPath = catImgMap[key];
+            if (imgPath) {
+                imgEl.src = imgPath;
+                imgEl.alt = `${data.name} ${type}`;
+                imgEl.onerror = function() {
+                    this.style.display = 'none';
+                    document.getElementById('resultEmoji').style.display = 'block';
+                    document.getElementById('resultEmoji').textContent = data.emoji;
+                };
+            }
+            document.getElementById('resultQuote').textContent = `"${data.quote}"`;
+            document.getElementById('resultDesc').textContent = data.desc;
+            const kwDiv = document.getElementById('resultKeywords');
+            kwDiv.innerHTML = '';
+            data.keywords.forEach(k => {
+                const span = document.createElement('span');
+                span.className = 'keyword';
+                span.textContent = k;
+                kwDiv.appendChild(span);
+            });
+
+            // 埋点：记录本次测试结果到 localStorage
+            try {
+                let stats = JSON.parse(localStorage.getItem('miaobti_stats') || '{}');
+                stats[type] = (stats[type] || 0) + 1;
+                stats['total'] = (stats['total'] || 0) + 1;
+                localStorage.setItem('miaobti_stats', JSON.stringify(stats));
+            } catch(e) {}
+
+            showScreen('resultScreen');
+            showLocalStats();
+        }
+
+        function shareResult() {
+            const type = document.getElementById('resultType').textContent;
+            const name = document.getElementById('resultName').textContent;
+            const quote = document.getElementById('resultQuote').textContent;
+            const text = `我家主子是【${type}·${name}】\n${quote}\n\n快来测测你家猫是什么猫格 👉 MiaoBTI测试`;
+
+            if (navigator.share) {
+                navigator.share({ title: 'MiaoBTI 猫格测试', text: text });
+            } else {
+                alert('请截图分享给你的朋友吧！');
+            }
+        }
+
+        function copyText() {
+            const type = document.getElementById('resultType').textContent;
+            const name = document.getElementById('resultName').textContent;
+            const quote = document.getElementById('resultQuote').textContent;
+            const text = `我家主子是【${type}·${name}】\n${quote}\n\n快来测测你家猫是什么猫格 👉 MiaoBTI测试`;
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => alert('文案已复制！'));
+            } else {
+                alert(text);
+            }
+        }
+
+        function restart() {
+            gender = null;
+            document.querySelectorAll('.gender-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById('startBtn').disabled = true;
+            showScreen('homeScreen');
+        }
+
+        // 显示本设备测试统计（仅前端展示，不上传服务器）
+        function showLocalStats() {
+            const panel = document.getElementById('statsPanel');
+            try {
+                const stats = JSON.parse(localStorage.getItem('miaobti_stats') || '{}');
+                const total = stats['total'] || 0;
+                if (total < 2) {
+                    panel.style.display = 'none';
+                    return;
+                }
+                let html = `<strong>📊 你的测试记录</strong><br>共测了 ${total} 次<br>`;
+                const types = Object.keys(stats).filter(k => k !== 'total').sort((a,b) => stats[b] - stats[a]);
+                if (types.length > 0) {
+                    html += '最常测出：';
+                    types.slice(0, 3).forEach(t => {
+                        html += `${t}(${stats[t]}次) `;
+                    });
+                }
+                panel.innerHTML = html;
+                panel.style.display = 'block';
+            } catch(e) {
+                panel.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
